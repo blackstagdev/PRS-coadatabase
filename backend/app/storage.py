@@ -3,8 +3,41 @@ import uuid
 
 import boto3
 from botocore.config import Config
+from botocore.exceptions import BotoCoreError, ClientError
 
 from .config import settings
+
+
+class StorageError(RuntimeError):
+    """A storage call failed. The message is safe to show to an admin."""
+
+
+_HINTS = {
+    "AccessDenied": (
+        "R2 refused the request (Access Denied). Check that the R2 API token has "
+        "'Object Read & Write' permission, includes bucket '{bucket}', has no IP filter, "
+        "and that STORAGE_ACCESS_KEY / STORAGE_SECRET_KEY are the S3 'Access Key ID' and "
+        "'Secret Access Key' (not the Cloudflare token value)."
+    ),
+    "InvalidAccessKeyId": "R2 doesn't recognise STORAGE_ACCESS_KEY. Copy the token's 'Access Key ID' again.",
+    "SignatureDoesNotMatch": "STORAGE_SECRET_KEY is wrong for this access key. Copy the 'Secret Access Key' again.",
+    "NoSuchBucket": "Bucket '{bucket}' doesn't exist on this R2 account. Check STORAGE_BUCKET and STORAGE_ENDPOINT.",
+    "InvalidRegionName": "STORAGE_REGION must be 'auto' for Cloudflare R2.",
+}
+
+
+def _explain(exc: Exception) -> StorageError:
+    if isinstance(exc, ClientError):
+        code = exc.response.get("Error", {}).get("Code", "")
+        hint = _HINTS.get(code)
+        if hint:
+            return StorageError(hint.format(bucket=settings.STORAGE_BUCKET))
+        return StorageError(f"Storage error ({code or 'unknown'}): {exc}")
+    return StorageError(f"Could not reach storage: {exc}")
+
+
+def _is_r2() -> bool:
+    return "r2.cloudflarestorage.com" in (settings.STORAGE_ENDPOINT or "")
 
 
 def _client():
@@ -13,31 +46,34 @@ def _client():
         "aws_secret_access_key": settings.STORAGE_SECRET_KEY,
         "config": Config(signature_version="s3v4"),
     }
-    # R2 and custom S3 endpoints require an explicit endpoint URL
     if settings.STORAGE_ENDPOINT:
-        kwargs["endpoint_url"] = settings.STORAGE_ENDPOINT
-    # R2 uses region "auto"; S3 uses a real region
-    kwargs["region_name"] = settings.STORAGE_REGION
+        kwargs["endpoint_url"] = settings.STORAGE_ENDPOINT.rstrip("/")
+    # R2 only accepts region "auto" (a bucket's US/EU "location" is just a hint).
+    kwargs["region_name"] = "auto" if _is_r2() else settings.STORAGE_REGION
     return boto3.client("s3", **kwargs)
 
 
 def upload_bytes(data: bytes, key: str, content_type: str = "image/webp") -> str:
     """Upload bytes to object storage and return a public URL."""
-    client = _client()
-    client.put_object(
-        Bucket=settings.STORAGE_BUCKET,
-        Key=key,
-        Body=data,
-        ContentType=content_type,
-    )
+    try:
+        _client().put_object(
+            Bucket=settings.STORAGE_BUCKET,
+            Key=key,
+            Body=data,
+            ContentType=content_type,
+        )
+    except (ClientError, BotoCoreError) as exc:
+        raise _explain(exc) from exc
     return public_url(key)
 
 
 def download_bytes(key: str) -> bytes:
     """Fetch an object's bytes from storage (used for stored watermark SVGs)."""
-    client = _client()
-    resp = client.get_object(Bucket=settings.STORAGE_BUCKET, Key=key)
-    return resp["Body"].read()
+    try:
+        resp = _client().get_object(Bucket=settings.STORAGE_BUCKET, Key=key)
+        return resp["Body"].read()
+    except (ClientError, BotoCoreError) as exc:
+        raise _explain(exc) from exc
 
 
 def delete_object(key: str) -> None:

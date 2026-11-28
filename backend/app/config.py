@@ -2,6 +2,7 @@
 from functools import lru_cache
 from typing import Optional
 
+from pydantic import field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -71,6 +72,17 @@ class Settings(BaseSettings):
     SEED_ADMIN_EMAIL: Optional[str] = None
     SEED_ADMIN_PASSWORD: Optional[str] = None
     SEED_ADMIN_NAME: Optional[str] = None
+
+    @field_validator(
+        "STORAGE_BUCKET", "STORAGE_ACCESS_KEY", "STORAGE_SECRET_KEY", "STORAGE_ENDPOINT",
+        "STORAGE_REGION", "STORAGE_PUBLIC_BASE_URL", "STORAGE_KEY_PREFIX", "OPENAI_API_KEY",
+        "PUBLIC_BASE_URL", mode="before",
+    )
+    @classmethod
+    def _strip(cls, v):
+        # Values pasted into the Render dashboard often carry a trailing space/newline,
+        # which R2 rejects as "Access Denied" / bad signature.
+        return v.strip() if isinstance(v, str) else v
 
     @property
     def max_upload_bytes(self) -> int:

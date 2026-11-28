@@ -2,12 +2,13 @@
 import logging
 import os
 
-from fastapi import FastAPI
+from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import FileResponse
+from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 
 from .config import settings
+from .storage import StorageError
 from .routers import (
     auth_router,
     certificate_router,
@@ -72,6 +73,13 @@ app.include_router(public_router.router)
 app.include_router(certificate_router.router)
 app.include_router(settings_router.router)
 app.include_router(stats_router.router)
+
+
+@app.exception_handler(StorageError)
+def _storage_error(_request: Request, exc: StorageError):
+    # Misconfigured R2 credentials/bucket: show the admin what to fix instead of a bare 500.
+    logging.getLogger("prs.storage").error("Storage error: %s", exc)
+    return JSONResponse(status_code=502, content={"detail": str(exc)})
 
 
 @app.get("/api/health")
