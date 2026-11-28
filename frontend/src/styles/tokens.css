@@ -1,0 +1,81 @@
+/*
+ * Pure Research Supply design tokens.
+ * Extracted from pureresearchsupply.com (WoodMart theme + PRS child theme):
+ *   --wd-title-font  Geologica 700      --wd-text-font  Cabin 400 / 16px
+ *   --prs-primary    #000000            --wd-form-brd-color-focus  #1289EC
+ *   --wd-link-color  #0A6BC2            --wd-title-color #333333
+ *   --wd-form-brd-color #E9E9E9         arrows / soft surfaces rgb(243,243,243)
+ *   --btn-*-brd-radius 35px             --wd-brd-radius 16px
+ *   sale badge rgb(200,16,47)           --prs-error #c0392b
+ * Swap values here to re-skin the whole app.
+ */
+:root {
+  /* Typography */
+  --font-title: "Geologica", Arial, Helvetica, sans-serif;
+  --font-text: "Cabin", Arial, Helvetica, sans-serif;
+  --font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+
+  /* Brand */
+  --prs-black: #000000;
+  --prs-ink: #111111;
+  --prs-charcoal: #1c1c1c;
+  --prs-blue: #1289ec;
+  --prs-blue-dark: #0a6bc2;
+  --prs-blue-soft: #e8f3fd;
+  --prs-red: #c8102e;
+  --prs-red-soft: #fdecef;
+  --prs-navy-rgb: 21, 49, 100;
+
+  /* Neutrals */
+  --text: #333333;
+  --text-strong: #000000;
+  --muted: #767676;
+  --line: #e9e9e9;
+  --line-strong: #d6d6d6;
+  --surface: #f3f3f3;
+  --surface-2: #f7f7f7;
+  --card: #ffffff;
+  --bg: #fafafa;
+
+  /* Status */
+  --success: #00450c;
+  --success-bg: #e6f2e8;
+  --success-line: #b8e6bf;
+  --error: #c0392b;
+  --error-bg: #fff8f7;
+  --warn: #8a5a00;
+  --warn-bg: #fff6e0;
+
+  /* Shape */
+  --radius-card: 16px;
+  --radius-md: 12px;
+  --radius-sm: 8px;
+  --radius-pill: 35px;
+  --btn-h: 42px;
+  --input-h: 44px;
+
+  /* Elevation */
+  --shadow-xs: 0 1px 2px rgba(0, 0, 0, 0.05);
+  --shadow-sm: 0 2px 8px rgba(0, 0, 0, 0.06);
+  --shadow-md: 0 10px 30px rgba(0, 0, 0, 0.08);
+  --shadow-lg: 0 24px 60px rgba(0, 0, 0, 0.18);
+  --ring: 0 0 0 3px rgba(18, 137, 236, 0.22);
+
+  /* Motion (WoodMart: .25s ease; Elementor entrances) */
+  --ease: cubic-bezier(0.22, 0.61, 0.36, 1);
+  --t-fast: 0.2s;
+  --t: 0.25s;
+  --t-slow: 0.6s;
+
+  /* Layout */
+  --sidebar-w: 264px;
+  --content-max: 1320px;
+  --gutter: 32px;
+}
+
+@media (max-width: 1024px) {
+  :root { --gutter: 24px; }
+}
+@media (max-width: 640px) {
+  :root { --gutter: 16px; --btn-h: 40px; }
+}

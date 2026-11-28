@@ -1,0 +1,121 @@
+# Render Blueprint — Pure Research Supply COA Database.
+# One Docker web service (FastAPI + built React SPA) + managed PostgreSQL.
+# On every boot start.sh runs: alembic upgrade head -> seed first admin -> uvicorn.
+#
+# Deploy: Render dashboard -> New -> Blueprint -> pick this repo. Fill the
+# `sync: false` values when prompted (R2, OpenAI, PUBLIC_BASE_URL, seed admin).
+databases:
+  - name: prs-coa-db
+    plan: basic-256mb
+    diskSizeGB: 1
+    databaseName: prs_coa
+    user: prs_coa
+
+services:
+  - type: web
+    name: prs-coa-database
+    runtime: docker
+    plan: standard
+    dockerfilePath: ./Dockerfile
+    dockerContext: .
+    healthCheckPath: /api/health
+    autoDeploy: true
+    envVars:
+      # --- Database ---
+      - key: DATABASE_URL
+        fromDatabase:
+          name: prs-coa-db
+          property: connectionString
+
+      # --- Auth ---
+      - key: JWT_SECRET
+        generateValue: true
+      - key: JWT_EXPIRES_IN
+        value: 12h
+      - key: ENVIRONMENT
+        value: production
+
+      # --- Brand ---
+      - key: BRAND_NAME
+        value: Pure Research Supply
+      - key: BRAND_SLUG
+        value: pure-research-supply
+
+      # --- Cloudflare R2 (S3 API) ---
+      - key: STORAGE_BUCKET
+        sync: false
+      - key: STORAGE_ACCESS_KEY
+        sync: false
+      - key: STORAGE_SECRET_KEY
+        sync: false
+      # https://<ACCOUNT_ID>.r2.cloudflarestorage.com
+      - key: STORAGE_ENDPOINT
+        sync: false
+      - key: STORAGE_REGION
+        value: auto
+      # Public bucket URL (r2.dev or custom domain) — images are served from here.
+      - key: STORAGE_PUBLIC_BASE_URL
+        sync: false
+      # Optional key prefix (e.g. "prs/") if the bucket is shared. Set once; never change.
+      - key: STORAGE_KEY_PREFIX
+        value: ""
+
+      # --- OpenAI (OCR via vision + field extraction) ---
+      - key: OPENAI_API_KEY
+        sync: false
+      - key: OPENAI_MODEL
+        value: gpt-4o-mini
+
+      # --- Watermark defaults (admins change these in the app) ---
+      - key: WATERMARK_OPACITY
+        value: "0.25"
+      - key: WATERMARK_POSITION
+        value: center
+      - key: WATERMARK_SCALE
+        value: "0.6"
+
+      # --- Uploads / rendering (memory limits; see CLAUDE.md) ---
+      - key: MAX_UPLOAD_SIZE_MB
+        value: "20"
+      - key: RASTER_DPI
+        value: "200"
+      - key: MAX_DIMENSION
+        value: "2600"
+      # 2 concurrent page renders is safe on `standard` (2 GB). Use 1 on `starter`.
+      - key: MAX_CONCURRENT_RENDERS
+        value: "2"
+
+      # --- This app's public origin, e.g. https://prs-coa-database.onrender.com
+      # (or your custom domain). Baked into every QR code printed on labels —
+      # set it to the FINAL domain before printing any labels.
+      - key: PUBLIC_BASE_URL
+        sync: false
+
+      # --- CORS (only needed for browser-side callers; the WooCommerce plugin
+      # calls server-side and needs nothing here) ---
+      - key: CORS_ALLOWED_ORIGINS
+        value: https://pureresearchsupply.com,https://www.pureresearchsupply.com
+      - key: FRONTEND_ORIGIN
+        sync: false
+
+      # --- Rate limits ---
+      - key: PUBLIC_RATE_PER_MINUTE
+        value: "120"
+      - key: PUBLIC_RATE_BURST
+        value: "60"
+      - key: CERT_RATE_PER_MINUTE
+        value: "60"
+      - key: CERT_RATE_BURST
+        value: "30"
+      - key: CERT_RATE_GLOBAL_PER_MINUTE
+        value: "600"
+      - key: CERT_RATE_GLOBAL_BURST
+        value: "300"
+
+      # --- First admin (created on first boot if missing) ---
+      - key: SEED_ADMIN_EMAIL
+        sync: false
+      - key: SEED_ADMIN_PASSWORD
+        sync: false
+      - key: SEED_ADMIN_NAME
+        sync: false

@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 228 72" width="228" height="72" role="img" aria-label="Pure Research Supply">
+  <!-- Placeholder wordmark. Replace with the official Pure-Research-Logo_black file (same filename). -->
+  <g fill="#000000">
+    <g transform="translate(36 36)">
+      <circle r="7"/>
+      <circle cy="-20" r="9"/><circle cy="20" r="9"/>
+      <circle cx="-17.3" cy="-10" r="9"/><circle cx="17.3" cy="-10" r="9"/>
+      <circle cx="-17.3" cy="10" r="9"/><circle cx="17.3" cy="10" r="9"/>
+    </g>
+    <g font-family="Geologica, 'Arial Black', Arial, Helvetica, sans-serif" font-weight="800" font-size="19" letter-spacing="1.2">
+      <text x="76" y="24">PURE</text>
+      <text x="76" y="44">RESEARCH</text>
+      <text x="76" y="64">SUPPLY</text>
+    </g>
+  </g>
+</svg>
