@@ -76,7 +76,8 @@ export default function CoaDetail() {
   const pages = coa.pages;
   const page = pages[active] || pages[0];
   const src = page ? (showRaw ? page.raw_url : page.watermarked_url) : null;
-  const publicUrl = coa.public_code ? `${window.location.origin}/c/${coa.public_code}` : null;
+  // Same origin the QR encodes (PUBLIC_BASE_URL), not whichever host this admin page is on.
+  const publicUrl = coa.public_code ? (coa.public_url || `${window.location.origin}/c/${coa.public_code}`) : null;
 
   const setVisibility = async (hidden) => {
     setBusy(true);

@@ -181,6 +181,8 @@ class COAOut(BaseModel):
     purity: Optional[str] = None
     hidden_from_public: bool = False
     public_code: Optional[str] = None
+    # {PUBLIC_BASE_URL}/c/{code} — the same origin the QR encodes.
+    public_url: Optional[str] = None
     retired_codes: list[str] = Field(default_factory=list)
     raw_url: Optional[str] = None
     watermarked_url: Optional[str] = None

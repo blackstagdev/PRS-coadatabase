@@ -25,6 +25,8 @@ export default function Settings() {
   const [version, setVersion] = useState(0);
   const [check, setCheck] = useState(null);
   const [checking, setChecking] = useState(false);
+  const [audit, setAudit] = useState(null);
+  const [rewriting, setRewriting] = useState(false);
   useDocumentTitle("Watermark");
 
   useEffect(() => {
@@ -101,6 +103,23 @@ export default function Settings() {
     }
   };
 
+  const loadAudit = () =>
+    api.get("/settings/storage/url-audit").then((r) => setAudit(r.data)).catch(() => {});
+  useEffect(() => { if (isAdmin) loadAudit(); }, [isAdmin]);
+
+  const rewrite = async (fromBase) => {
+    setRewriting(true);
+    try {
+      const { data } = await api.post("/settings/storage/rewrite-urls", { from_base: fromBase });
+      toast.success(`${data.rewritten} image link${data.rewritten === 1 ? "" : "s"} updated`);
+      loadAudit();
+    } catch (e) {
+      toast.error(apiError(e));
+    } finally {
+      setRewriting(false);
+    }
+  };
+
   const runCheck = async () => {
     setChecking(true);
     try {
@@ -171,6 +190,32 @@ export default function Settings() {
                       </div>
                     ))}
                     {check.ok && <Alert type="success">Storage is configured correctly.</Alert>}
+                  </div>
+                )}
+              </section>
+            )}
+
+            {isAdmin && audit && (
+              <section className="card card-pad">
+                <h3>Image links</h3>
+                <p className="muted small">
+                  Saved certificates store full image addresses. If the public storage URL changed (or was missing when they
+                  were saved), their images won't load — rewrite them to the current URL here.
+                </p>
+                <p className="small mb-16">Current: <code>{audit.current_base || "not set"}</code></p>
+                {audit.stale.length === 0 ? (
+                  <Alert type="success">All stored image links use the current URL.</Alert>
+                ) : (
+                  <div className="stack sm">
+                    {audit.stale.map((s) => (
+                      <div key={s.base} className="row between wrap" style={{ gap: 10 }}>
+                        <div className="grow"><code className="small" style={{ wordBreak: "break-all" }}>{s.base}</code>
+                          <div className="muted xs">{s.count} image link{s.count === 1 ? "" : "s"}</div></div>
+                        <button className="btn btn-primary btn-sm" disabled={rewriting} onClick={() => rewrite(s.base)}>
+                          {rewriting ? <span className="spinner" /> : <Icon name="refresh" />} Rewrite to current
+                        </button>
+                      </div>
+                    ))}
                   </div>
                 )}
               </section>

@@ -5,13 +5,16 @@ import re
 
 from fastapi import APIRouter, Depends, File, HTTPException, Response, UploadFile
 from PIL import Image
+from pydantic import BaseModel
+from sqlalchemy import func, select, update
 from sqlalchemy.orm import Session
 
 from .. import settings_store, storage
 from ..auth import require_admin, require_any
+from ..config import settings as app_settings
 from ..database import get_db
 from ..image_processing import WatermarkSpec, composite_watermark, sample_page, to_webp
-from ..models import User
+from ..models import COA, COAPage, User
 from ..schemas import WatermarkSettings, WatermarkSettingsOut
 
 logger = logging.getLogger("prs.settings")
@@ -57,6 +60,82 @@ def sanitize_svg(data: bytes) -> bytes:
 def storage_check(_: User = Depends(require_admin)):
     """Diagnose the R2 configuration (credential shape, bucket reach, write, delete)."""
     return storage.diagnose()
+
+
+# ---------------------------------------------------------------------------
+# Stored image-URL maintenance. Image URLs are persisted in full, so changing
+# STORAGE_PUBLIC_BASE_URL (or saving while it was unset) leaves rows pointing at
+# an old base. The object KEYS are unchanged, so rewriting the base fixes them.
+# ---------------------------------------------------------------------------
+
+def _url_columns():
+    return [(COA, COA.raw_url), (COA, COA.watermarked_url),
+            (COAPage, COAPage.raw_url), (COAPage, COAPage.watermarked_url)]
+
+
+def _base_of(url: str) -> str | None:
+    """'https://old.host/bucket/coa/wm/x.webp' -> 'https://old.host/bucket'."""
+    pre = storage._prefix()
+    for marker in (f"/{pre}coa/", f"/{pre}watermarks/"):
+        i = url.find(marker)
+        if i > 0:
+            return url[:i]
+    return None
+
+
+def _current_base() -> str:
+    base = (app_settings.STORAGE_PUBLIC_BASE_URL or "").rstrip("/")
+    if not base or "r2.cloudflarestorage.com" in base:
+        raise HTTPException(status_code=400, detail="Set STORAGE_PUBLIC_BASE_URL to the bucket's public URL first.")
+    return base
+
+
+@router.get("/storage/url-audit")
+def url_audit(db: Session = Depends(get_db), _: User = Depends(require_admin)):
+    """Count stored image URLs per base that differ from the current public base."""
+    current = (app_settings.STORAGE_PUBLIC_BASE_URL or "").rstrip("/")
+    counts: dict[str, int] = {}
+    for _model, col in _url_columns():
+        for (url,) in db.execute(select(col).where(col.isnot(None))).all():
+            base = _base_of(url)
+            if base and base != current:
+                counts[base] = counts.get(base, 0) + 1
+    wm_url = settings_store.get(db, settings_store.WM_URL)
+    if wm_url:
+        base = _base_of(wm_url)
+        if base and base != current:
+            counts[base] = counts.get(base, 0) + 1
+    return {"current_base": current or None,
+            "stale": [{"base": b, "count": n} for b, n in sorted(counts.items(), key=lambda x: -x[1])]}
+
+
+class RewriteIn(BaseModel):
+    from_base: str
+
+
+@router.post("/storage/rewrite-urls")
+def rewrite_urls(payload: RewriteIn, db: Session = Depends(get_db), _: User = Depends(require_admin)):
+    """Replace `from_base` with the current public base in every stored image URL."""
+    new = _current_base()
+    old = payload.from_base.rstrip("/")
+    if not old or old == new:
+        raise HTTPException(status_code=400, detail="Nothing to rewrite.")
+    total = 0
+    for model, col in _url_columns():
+        res = db.execute(
+            update(model)
+            .where(col.startswith(old + "/", autoescape=True))
+            .values({col.key: func.concat(new, func.substr(col, len(old) + 1))})
+            .execution_options(synchronize_session=False)
+        )
+        total += res.rowcount or 0
+    wm_url = settings_store.get(db, settings_store.WM_URL)
+    if wm_url and wm_url.startswith(old + "/"):
+        settings_store.set_many(db, {settings_store.WM_URL: new + wm_url[len(old):]})
+        total += 1
+    db.commit()
+    logger.info("Rewrote %d stored URLs from %s to %s", total, old, new)
+    return {"rewritten": total, "from_base": old, "to_base": new}
 
 
 @router.get("/watermark", response_model=WatermarkSettingsOut)

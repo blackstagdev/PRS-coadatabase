@@ -2,6 +2,7 @@
 from datetime import date
 from typing import Optional
 
+from .config import settings
 from .models import COA, ApiKey, Product, User
 from .schemas import ApiKeyOut, COAOut, COAPageOut, ProductOut, UserOut
 
@@ -63,6 +64,10 @@ def coa_to_out(coa: COA, include_uploader: bool = True) -> COAOut:
         purity=coa.purity,
         hidden_from_public=coa.hidden_from_public,
         public_code=coa.public_code,
+        public_url=(
+            f"{settings.PUBLIC_BASE_URL.rstrip('/')}/c/{coa.public_code}"
+            if coa.public_code and settings.PUBLIC_BASE_URL else None
+        ),
         # Admin-only: the length of this list reveals re-certifications.
         retired_codes=[c.code for c in coa.codes if not c.is_primary],
         raw_url=(pages[0].raw_url if pages else coa.raw_url),
