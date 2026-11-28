@@ -23,6 +23,8 @@ export default function Settings() {
   const [resetOpen, setResetOpen] = useState(false);
   const [error, setError] = useState("");
   const [version, setVersion] = useState(0);
+  const [check, setCheck] = useState(null);
+  const [checking, setChecking] = useState(false);
   useDocumentTitle("Watermark");
 
   useEffect(() => {
@@ -99,6 +101,18 @@ export default function Settings() {
     }
   };
 
+  const runCheck = async () => {
+    setChecking(true);
+    try {
+      const { data } = await api.get("/settings/storage-check");
+      setCheck(data);
+    } catch (e) {
+      toast.error(apiError(e));
+    } finally {
+      setChecking(false);
+    }
+  };
+
   return (
     <>
       <PageHead
@@ -136,6 +150,31 @@ export default function Settings() {
                 </div>
               )}
             </section>
+
+            {isAdmin && (
+              <section className="card card-pad">
+                <div className="row between mb-16">
+                  <h3 className="mb-0">Storage (Cloudflare R2)</h3>
+                  <button className="btn btn-outline btn-sm" onClick={runCheck} disabled={checking}>
+                    {checking ? <span className="spinner" /> : <Icon name="activity" />} Test storage connection
+                  </button>
+                </div>
+                {!check && <p className="muted small mb-0">Checks the R2 credentials, bucket access, and that files can be written and deleted.</p>}
+                {check && (
+                  <div className="stack sm">
+                    {check.checks.map((c) => (
+                      <div key={c.name} className="row" style={{ alignItems: "flex-start", gap: 10 }}>
+                        <span className={`badge ${c.ok ? "success" : "danger"}`} style={{ flex: "none" }}>
+                          <Icon name={c.ok ? "check" : "x"} />{c.name}
+                        </span>
+                        <span className="small" style={{ wordBreak: "break-word" }}>{c.detail}</span>
+                      </div>
+                    ))}
+                    {check.ok && <Alert type="success">Storage is configured correctly.</Alert>}
+                  </div>
+                )}
+              </section>
+            )}
 
             <section className="card card-pad">
               <h3>Appearance</h3>

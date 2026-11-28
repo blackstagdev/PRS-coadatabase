@@ -53,6 +53,12 @@ def sanitize_svg(data: bytes) -> bytes:
     return data
 
 
+@router.get("/storage-check")
+def storage_check(_: User = Depends(require_admin)):
+    """Diagnose the R2 configuration (credential shape, bucket reach, write, delete)."""
+    return storage.diagnose()
+
+
 @router.get("/watermark", response_model=WatermarkSettingsOut)
 def get_watermark(db: Session = Depends(get_db), _: User = Depends(require_any)):
     return _out(db)

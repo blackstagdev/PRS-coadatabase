@@ -67,6 +67,50 @@ def upload_bytes(data: bytes, key: str, content_type: str = "image/webp") -> str
     return public_url(key)
 
 
+def diagnose() -> dict:
+    """Step-by-step R2 check for the admin UI. Never returns secrets."""
+    from urllib.parse import urlparse
+
+    ak, sk = settings.STORAGE_ACCESS_KEY or "", settings.STORAGE_SECRET_KEY or ""
+    host = urlparse(settings.STORAGE_ENDPOINT or "").netloc
+    account = host.split(".")[0] if host.endswith("r2.cloudflarestorage.com") else None
+    checks: list[dict] = []
+
+    def add(name, ok, detail):
+        checks.append({"name": name, "ok": ok, "detail": detail})
+
+    add("Endpoint", bool(account),
+        f"{host or '(STORAGE_ENDPOINT not set)'}"
+        + (f" — Cloudflare account {account}" if account else " — expected https://<ACCOUNT_ID>.r2.cloudflarestorage.com")
+        + (" (jurisdiction endpoint: the bucket must have been created in that jurisdiction)"
+           if any(j in host for j in (".eu.", ".fedramp.")) else ""))
+    add("Bucket name", bool(settings.STORAGE_BUCKET), settings.STORAGE_BUCKET or "(STORAGE_BUCKET not set)")
+    add("Access Key ID", len(ak) == 32,
+        f"{len(ak)} characters, starts '{ak[:4]}…'" + ("" if len(ak) == 32 else
+        " — an R2 Access Key ID is 32 characters. A ~40-character value is the Cloudflare token value, not the S3 key."))
+    add("Secret Access Key", len(sk) == 64,
+        f"{len(sk)} characters" + ("" if len(sk) == 64 else " — an R2 Secret Access Key is 64 characters."))
+
+    client = _client()
+    steps = [
+        ("Reach bucket", lambda: client.head_bucket(Bucket=settings.STORAGE_BUCKET)),
+        ("Write test file", lambda: client.put_object(
+            Bucket=settings.STORAGE_BUCKET, Key=f"{_prefix()}_healthcheck.txt", Body=b"ok", ContentType="text/plain")),
+        ("Delete test file", lambda: client.delete_object(
+            Bucket=settings.STORAGE_BUCKET, Key=f"{_prefix()}_healthcheck.txt")),
+    ]
+    for name, fn in steps:
+        try:
+            fn()
+            add(name, True, "OK")
+        except (ClientError, BotoCoreError) as exc:
+            code = exc.response.get("Error", {}).get("Code", "") if isinstance(exc, ClientError) else ""
+            add(name, False, f"{code or type(exc).__name__}: {_explain(exc)}")
+            break
+    return {"ok": all(c["ok"] for c in checks), "checks": checks,
+            "public_base_url": settings.STORAGE_PUBLIC_BASE_URL or None}
+
+
 def download_bytes(key: str) -> bytes:
     """Fetch an object's bytes from storage (used for stored watermark SVGs)."""
     try:
