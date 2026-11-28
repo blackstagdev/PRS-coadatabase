@@ -23,6 +23,13 @@ _HINTS = {
     "SignatureDoesNotMatch": "STORAGE_SECRET_KEY is wrong for this access key. Copy the 'Secret Access Key' again.",
     "NoSuchBucket": "Bucket '{bucket}' doesn't exist on this R2 account. Check STORAGE_BUCKET and STORAGE_ENDPOINT.",
     "InvalidRegionName": "STORAGE_REGION must be 'auto' for Cloudflare R2.",
+    # HEAD requests carry no error body, so R2's AccessDenied surfaces as a bare 403.
+    "403": (
+        "Forbidden: the key pair is valid but not authorised for bucket '{bucket}'. Edit the R2 API "
+        "token: permission 'Object Read & Write', bucket list includes '{bucket}', no IP filter — and "
+        "create it in the same Cloudflare account as the endpoint."
+    ),
+    "404": "Bucket '{bucket}' not found on this account/endpoint. Check STORAGE_BUCKET and STORAGE_ENDPOINT.",
 }
 
 
@@ -106,7 +113,8 @@ def diagnose() -> dict:
         except (ClientError, BotoCoreError) as exc:
             code = exc.response.get("Error", {}).get("Code", "") if isinstance(exc, ClientError) else ""
             add(name, False, f"{code or type(exc).__name__}: {_explain(exc)}")
-            break
+            if name == "Write test file":
+                break  # nothing to delete
     return {"ok": all(c["ok"] for c in checks), "checks": checks,
             "public_base_url": settings.STORAGE_PUBLIC_BASE_URL or None}
 
