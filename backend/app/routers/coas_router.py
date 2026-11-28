@@ -107,6 +107,16 @@ def upload_and_process(
     data = file.file.read()
     _validate_file(file, data)
 
+    # Image URLs are stored permanently with each COA, so refuse to mint URLs that
+    # browsers can't open (unset base -> private S3 endpoint URLs).
+    base = (settings.STORAGE_PUBLIC_BASE_URL or "").strip()
+    if not base or "r2.cloudflarestorage.com" in base:
+        raise HTTPException(
+            status_code=503,
+            detail="Storage public URL is not configured: set STORAGE_PUBLIC_BASE_URL to the bucket's "
+                   "public r2.dev URL or custom domain (not the S3 API endpoint), then try again.",
+        )
+
     try:
         spec = settings_store.load_watermark_spec(db)
     except Exception as exc:

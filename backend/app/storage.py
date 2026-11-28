@@ -106,6 +106,7 @@ def diagnose() -> dict:
         ("Reach bucket", lambda: client.head_bucket(Bucket=settings.STORAGE_BUCKET)),
         ("Write test file", lambda: client.put_object(
             Bucket=settings.STORAGE_BUCKET, Key=f"{_prefix()}_healthcheck.txt", Body=b"ok", ContentType="text/plain")),
+        ("Public URL serves the file", lambda: _check_public(f"{_prefix()}_healthcheck.txt")),
         ("Delete test file", lambda: client.delete_object(
             Bucket=settings.STORAGE_BUCKET, Key=f"{_prefix()}_healthcheck.txt")),
     ]
@@ -113,6 +114,8 @@ def diagnose() -> dict:
         try:
             fn()
             add(name, True, "OK")
+        except StorageError as exc:
+            add(name, False, str(exc))
         except (ClientError, BotoCoreError) as exc:
             code = exc.response.get("Error", {}).get("Code", "") if isinstance(exc, ClientError) else ""
             add(name, False, f"{code or type(exc).__name__}: {_explain(exc)}")
@@ -120,6 +123,37 @@ def diagnose() -> dict:
                 break  # nothing to delete
     return {"ok": all(c["ok"] for c in checks), "checks": checks,
             "public_base_url": settings.STORAGE_PUBLIC_BASE_URL or None}
+
+
+def _check_public(key: str) -> None:
+    """GET the object through the public base URL, exactly as a browser would."""
+    import urllib.error
+    import urllib.request
+
+    base = (settings.STORAGE_PUBLIC_BASE_URL or "").rstrip("/")
+    if not base:
+        raise StorageError(
+            "STORAGE_PUBLIC_BASE_URL is not set, so images use the private S3 endpoint and won't load "
+            "in browsers. Enable the bucket's Public Development URL (r2.dev) or a custom domain and set it."
+        )
+    if "r2.cloudflarestorage.com" in base:
+        raise StorageError(
+            f"STORAGE_PUBLIC_BASE_URL is the private S3 API endpoint ({base}). Use the bucket's public "
+            "r2.dev URL or custom domain instead."
+        )
+    url = public_url(key)
+    try:
+        req = urllib.request.Request(url, headers={"User-Agent": "prs-coa-storage-check"})
+        with urllib.request.urlopen(req, timeout=10) as r:
+            if r.status != 200:
+                raise StorageError(f"{url} returned HTTP {r.status}.")
+    except urllib.error.HTTPError as e:
+        raise StorageError(
+            f"{url} returned HTTP {e.code}. Check that public access (r2.dev or custom domain) is enabled "
+            "on this bucket and that STORAGE_PUBLIC_BASE_URL matches it exactly (no bucket name)."
+        )
+    except urllib.error.URLError as e:
+        raise StorageError(f"Could not open {url}: {e.reason}. Is the public URL / custom domain correct?")
 
 
 def download_bytes(key: str) -> bytes:
