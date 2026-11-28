@@ -27,7 +27,8 @@ _HINTS = {
     "403": (
         "Forbidden: the key pair is valid but not authorised for bucket '{bucket}'. Edit the R2 API "
         "token: permission 'Object Read & Write', bucket list includes '{bucket}', no IP filter — and "
-        "create it in the same Cloudflare account as the endpoint."
+        "create it in the same Cloudflare account as the endpoint. Also compare STORAGE_ENDPOINT with the "
+        "bucket's Settings → S3 API URL: jurisdiction buckets need e.g. https://<ACCOUNT_ID>.us.r2.cloudflarestorage.com."
     ),
     "404": "Bucket '{bucket}' not found on this account/endpoint. Check STORAGE_BUCKET and STORAGE_ENDPOINT.",
 }
@@ -90,7 +91,9 @@ def diagnose() -> dict:
         f"{host or '(STORAGE_ENDPOINT not set)'}"
         + (f" — Cloudflare account {account}" if account else " — expected https://<ACCOUNT_ID>.r2.cloudflarestorage.com")
         + (" (jurisdiction endpoint: the bucket must have been created in that jurisdiction)"
-           if any(j in host for j in (".eu.", ".fedramp.")) else ""))
+           if any(j in host for j in (".eu.", ".fedramp.", ".us.")) else
+           " (standard endpoint: if the bucket's Settings → S3 API URL contains .us./.eu./.fedramp., "
+           "use that jurisdiction endpoint instead)"))
     add("Bucket name", bool(settings.STORAGE_BUCKET), settings.STORAGE_BUCKET or "(STORAGE_BUCKET not set)")
     add("Access Key ID", len(ak) == 32,
         f"{len(ak)} characters, starts '{ak[:4]}…'" + ("" if len(ak) == 32 else

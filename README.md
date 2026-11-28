@@ -31,7 +31,9 @@ Certificates are then published to the website through the PRS WooCommerce plugi
 1. **Create an R2 bucket** in Cloudflare (for example `prs-coa`).
    - Under *Settings → Public access*, enable the r2.dev URL or attach a custom domain. That address is your `STORAGE_PUBLIC_BASE_URL`.
    - Under *R2 → Manage API tokens*, create a token with **Object Read & Write** on the bucket. This gives you the access key and secret.
-   - The endpoint is `https://<ACCOUNT_ID>.r2.cloudflarestorage.com`.
+   - The endpoint is shown under the bucket's *Settings → S3 API*. Use it **without** the bucket name.
+     It is `https://<ACCOUNT_ID>.r2.cloudflarestorage.com`, or `https://<ACCOUNT_ID>.us.r2.cloudflarestorage.com` (also `.eu.` / `.fedramp.`)
+     if the bucket was created in a jurisdiction. Using the wrong one gives `403 Forbidden`.
 2. **Create an OpenAI API key.**
 3. In Render, go to **New → Blueprint** and select this repository. Render reads `render.yaml` and creates:
    - `prs-coa-database`: a Docker web service on the *standard* plan
