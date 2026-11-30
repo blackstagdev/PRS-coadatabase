@@ -28,3 +28,4 @@ page source.txt
 
 # Source logo dropped in the repo root (generated assets live in frontend/public/brand)
 /Pure-Research-Logo*.svg
+/logo-white*.svg

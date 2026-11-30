@@ -6,7 +6,7 @@
   padding: 26px 18px 18px; z-index: 120;
 }
 .sidebar .brand { display: block; padding: 0 10px 24px; }
-.sidebar .brand img { height: auto; width: 100%; max-width: 210px; }
+.sidebar .brand img { height: 52px; width: auto; }
 .sidebar .brand .tag { display: block; margin-top: 10px; font-family: var(--font-title); font-size: 11px; letter-spacing: 0.18em; text-transform: uppercase; color: #8c8c8c; }
 .nav { display: flex; flex-direction: column; gap: 2px; }
 .nav-label { font-family: var(--font-title); font-size: 11px; letter-spacing: 0.16em; text-transform: uppercase; color: #7a7a7a; padding: 16px 12px 8px; }
@@ -61,7 +61,7 @@
 /* ============================ Login ============================ */
 .auth { min-height: 100vh; display: grid; grid-template-columns: 1.05fr 1fr; }
 .auth-art { position: relative; color: #fff; padding: 48px; display: flex; flex-direction: column; justify-content: space-between; overflow: hidden; }
-.auth-art img.logo { height: 30px; width: auto; max-width: 100%; }
+.auth-art img.logo { height: 60px; width: auto; max-width: 100%; }
 .auth-art h1 { color: #fff; font-size: clamp(34px, 4vw, 58px); font-weight: 800; text-transform: uppercase; line-height: 1.02; margin: 0 0 18px; }
 .auth-art p { color: #bdbdbd; max-width: 440px; font-size: 17px; }
 .auth-art .ruo { font-family: var(--font-title); font-size: 12px; letter-spacing: 0.16em; text-transform: uppercase; color: #9a9a9a; }
@@ -132,7 +132,7 @@
 }
 .coa-card:hover { transform: translateY(-4px); box-shadow: 0 0 0 1px #000, var(--shadow-md); color: inherit; }
 .coa-card .panel { --pattern-size: 220px; position: relative; aspect-ratio: 1 / 1.08; overflow: hidden; padding: 18px 18px 16px; display: flex; flex-direction: column; }
-.coa-card .panel .mini-logo { position: absolute; top: 14px; left: 50%; transform: translateX(-50%); height: auto; width: 42%; opacity: 0.95; }
+.coa-card .panel .mini-logo { position: absolute; top: 14px; left: 50%; transform: translateX(-50%); height: 30px; width: auto; opacity: 0.95; }
 .coa-card .panel .ttl {
   margin-top: 64px; position: relative; z-index: 1; color: #fff; font-family: var(--font-title); font-weight: 700;
   font-size: clamp(18px, 1.55vw, 23px); line-height: 1.08; text-transform: uppercase; max-width: 92%; overflow-wrap: break-word;
@@ -302,7 +302,7 @@
 @media (max-width: 960px) { .cert-layout { grid-template-columns: 1fr; } .cert-side { position: static; order: -1; } }
 .pub-footer { background: #000; color: #bdbdbd; }
 .pub-footer .in { max-width: var(--content-max); margin: 0 auto; padding: 48px var(--gutter) 28px; display: grid; grid-template-columns: 1.4fr 1fr 1fr; gap: 32px; }
-.pub-footer img { height: 24px; width: auto; margin-bottom: 18px; }
+.pub-footer img { height: 52px; width: auto; margin-bottom: 16px; }
 .pub-footer h5 { color: #fff; font-size: 14px; letter-spacing: 0.1em; text-transform: uppercase; margin-bottom: 14px; }
 .pub-footer a { display: block; color: #bdbdbd; font-size: 15px; padding: 3px 0; }
 .pub-footer a:hover { color: #fff; }
