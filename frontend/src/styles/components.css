@@ -107,13 +107,13 @@
 @media (max-width: 640px) { .card-pad, .card-body { padding: 18px; } .card-head { padding: 16px 18px; } }
 
 /* Black "shop card" panel with the PRS dot pattern */
+/* The PRS logo's own petals, tiled and staggered in translucent white (≈ #161616 on black). */
 .prs-pattern {
   background-color: var(--prs-black);
-  background-image:
-    radial-gradient(circle at 50% 50%, #1d1d1d 0 21px, transparent 22px),
-    radial-gradient(circle at 50% 50%, #161616 0 21px, transparent 22px);
-  background-size: 88px 88px, 88px 88px;
-  background-position: 0 0, 44px 44px;
+  background-image: url("/brand/pattern.svg");
+  background-size: var(--pattern-size, 300px) var(--pattern-size, 300px);
+  background-position: -40px -40px;
+  background-repeat: repeat;
 }
 
 /* ============================ Badges / pills ============================ */
